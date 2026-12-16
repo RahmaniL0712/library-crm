@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Librium — We’re here to help{% endblock %}
+
+{% block extra_head %}
+<style>
+    .contact-hero { padding: 76px 0 54px; }
+    .contact-hero h1 { margin: 19px 0 20px; font-size: clamp(3rem, 6vw, 5rem); }
+    .contact-hero .lead { max-width: 650px; }
+
+    .contact-layout {
+        display: grid;
+        grid-template-columns: .88fr 1.12fr;
+        gap: 58px;
+        align-items: start;
+        padding: 12px 0 94px;
+    }
+    .contact-note { padding: 28px; border-radius: 18px; background: var(--wine); color: var(--cream); }
+    .contact-note .eyebrow { color: #f0c58f; }
+    .contact-note .eyebrow::before { background: var(--terracotta); }
+    .contact-note h2 { margin: 19px 0 14px; color: var(--cream); font-size: 2rem; }
+    .contact-note p { margin: 0; color: rgba(253, 241, 214, .82); }
+    .contact-note-mark { display: grid; width: 48px; height: 48px; margin-bottom: 27px; place-items: center; border-radius: 15px; background: var(--terracotta); color: var(--cream); }
+    .contact-note-mark svg { width: 25px; height: 25px; }
+
+    .help-list { display: grid; gap: 12px; }
+    .help-item {
+        display: grid;
+        grid-template-columns: 45px 1fr;
+        gap: 15px;
+        align-items: start;
+        padding: 19px 20px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: rgba(255, 250, 240, .66);
+    }
+    .help-number { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: #f5dfb9; color: var(--wine); font: 500 1.1rem Georgia, serif; }
+    .help-item h3 { margin: 1px 0 5px; font-size: 1.18rem; }
+    .help-item p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .contact-footnote { margin: 19px 0 0; color: var(--muted); font-size: .85rem; }
+    .contact-footnote a { color: var(--wine); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+    @media (max-width: 760px) {
+        .contact-hero { padding-top: 54px; }
+        .contact-layout { grid-template-columns: 1fr; gap: 24px; padding-bottom: 60px; }
+    }
+    @media (max-width: 440px) {
+        .contact-note { padding: 23px; }
+        .help-item { grid-template-columns: 38px 1fr; gap: 11px; padding: 16px; }
+        .help-number { width: 36px; height: 36px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="container contact-hero">
+    <span class="eyebrow">Contact</span>
+    <h1>We’re here to help.</h1>
+    <p class="lead">Whether you’re finding your way around the collection or have a question about borrowing, your library team is a good place to start.</p>
+</section>
+
+<section class="container contact-layout">
+    <aside class="contact-note">
+        <span class="contact-note-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 3v-3h-.5A2.5 2.5 0 0 1 4 14.5v-8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9h8m-8 4h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="eyebrow">A real person, nearby</span>
+        <h2>Start with your library team.</h2>
+        <p>For help with your account, a loan, or a reservation, speak with a librarian or visit the service desk at your library. They can look up the right details and help you take the next step.</p>
+    </aside>
+
+    <div>
+        <div class="help-list">
+            <article class="help-item">
+                <span class="help-number">01</span>
+                <div><h3>Membership &amp; your account</h3><p>Ask library staff about your member card, profile, or account details.</p></div>
+            </article>
+            <article class="help-item">
+                <span class="help-number">02</span>
+                <div><h3>Books, loans &amp; reservations</h3><p>Need help finding a title, checking a due date, or asking about a reservation? Your library team can help.</p></div>
+            </article>
+            <article class="help-item">
+                <span class="help-number">03</span>
+                <div><h3>Payments &amp; notices</h3><p>For questions about a fine, payment, or library notification, contact the team that manages your membership.</p></div>
+            </article>
+        </div>
+        <p class="contact-footnote">Curious about how Librium fits together? <a href="{% url 'about' %}">Learn more about Librium</a>.</p>
+    </div>
+</section>
+{% endblock %}

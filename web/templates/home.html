@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Librium — A thoughtful home for your library{% endblock %}
+
+{% block extra_head %}
+<style>
+    .hero {
+        position: relative;
+        display: grid;
+        min-height: 590px;
+        grid-template-columns: 1.03fr .97fr;
+        align-items: center;
+        gap: 54px;
+        padding: 58px 0 78px;
+    }
+
+    .hero-copy { position: relative; z-index: 1; }
+    .hero-copy h1 { max-width: 650px; margin: 21px 0 22px; }
+    .hero-copy h1 em { color: var(--terracotta); font-weight: 500; }
+    .hero-copy .lead { margin-bottom: 30px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .hero-visual {
+        position: relative;
+        display: grid;
+        min-height: 410px;
+        place-items: center;
+        isolation: isolate;
+    }
+
+    .hero-visual::before {
+        position: absolute;
+        z-index: -1;
+        width: min(100%, 430px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #f5dfb9;
+        content: "";
+    }
+
+    .shelf-card {
+        width: min(100%, 390px);
+        padding: 23px;
+        border: 1px solid rgba(145, 9, 30, .12);
+        border-radius: 22px;
+        background: var(--paper);
+        box-shadow: 0 24px 70px rgba(89, 39, 27, .12);
+        transform: rotate(2deg);
+    }
+
+    .shelf-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .shelf-label { color: var(--muted); font-size: .82rem; font-weight: 650; }
+    .shelf-status { display: flex; align-items: center; gap: 6px; color: #5c6e43; font-size: .74rem; font-weight: 700; }
+    .shelf-status::before { width: 7px; height: 7px; border-radius: 50%; background: #819050; content: ""; }
+    .shelf-title { margin: 0; color: var(--wine); font: 500 1.8rem/1.1 Georgia, serif; }
+    .shelf-subtitle { margin: 5px 0 21px; color: var(--muted); font-size: .83rem; }
+
+    .book-row { display: flex; align-items: flex-end; justify-content: center; gap: 7px; height: 146px; padding: 12px 8px 0; border-bottom: 6px solid var(--ochre); }
+    .book { width: 46px; height: 116px; display: flex; align-items: center; justify-content: center; border-radius: 4px 5px 0 0; box-shadow: inset 5px 0 rgba(255,255,255,.16); color: var(--cream); writing-mode: vertical-rl; font: 500 .67rem Georgia, serif; letter-spacing: .06em; }
+    .book:nth-child(1) { height: 100px; background: var(--terracotta); }
+    .book:nth-child(2) { height: 127px; background: var(--wine); }
+    .book:nth-child(3) { height: 111px; background: var(--ochre); color: var(--ink); }
+    .book:nth-child(4) { height: 134px; background: #a64e37; }
+    .book:nth-child(5) { height: 106px; background: #6e2d35; }
+    .book:nth-child(6) { height: 120px; background: #d29d6d; color: var(--ink); }
+
+    .shelf-bottom { display: flex; justify-content: space-between; gap: 14px; padding-top: 17px; }
+    .metric { display: flex; flex-direction: column; }
+    .metric strong { color: var(--wine); font: 500 1.4rem Georgia, serif; }
+    .metric span { color: var(--muted); font-size: .69rem; }
+
+    .intro-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        margin-bottom: 88px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--line);
+        overflow: hidden;
+    }
+
+    .intro-item { padding: 25px 28px; background: rgba(255, 250, 240, .76); }
+    .intro-item strong { display: block; margin-bottom: 5px; color: var(--wine); font: 500 1.2rem Georgia, serif; }
+    .intro-item span { color: var(--muted); font-size: .88rem; }
+
+    @media (max-width: 820px) {
+        .hero { grid-template-columns: 1fr; gap: 16px; padding-top: 55px; }
+        .hero-copy { max-width: 680px; }
+        .hero-visual { min-height: 390px; }
+        .intro-strip { margin-bottom: 58px; }
+    }
+
+    @media (max-width: 560px) {
+        .hero { padding: 42px 0 50px; }
+        .hero-visual { min-height: 340px; }
+        .shelf-card { padding: 17px; }
+        .book-row { height: 128px; }
+        .intro-strip { grid-template-columns: 1fr; }
+        .intro-item { padding: 19px 22px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="container hero">
+    <div class="hero-copy">
+        <span class="eyebrow">A calmer way to run your library</span>
+        <h1>Every story has a place. <em>So does every detail.</em></h1>
+        <p class="lead">Bring your collection, members, and daily circulation together in one thoughtful place.</p>
+        <div class="hero-actions">
+            <a class="button" href="{% url 'about' %}">
+                See what Librium can do
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="button button-secondary" href="{% url 'contact' %}">Get in touch</a>
+        </div>
+    </div>
+
+    <div class="hero-visual" aria-label="Illustration of an organized library shelf">
+        <div class="shelf-card">
+            <div class="shelf-top">
+                <span class="shelf-label">YOUR LIBRARY, AT A GLANCE</span>
+                <span class="shelf-status">All in order</span>
+            </div>
+            <h2 class="shelf-title">A place for every page.</h2>
+            <p class="shelf-subtitle">Collection · Main library</p>
+            <div class="book-row" aria-hidden="true">
+                <span class="book">The Garden</span><span class="book">Wild Places</span><span class="book">Golden Hour</span>
+                <span class="book">Small Worlds</span><span class="book">A Good Life</span><span class="book">Elsewhere</span>
+            </div>
+            <div class="shelf-bottom">
+                <div class="metric"><strong>Catalog</strong><span>Books &amp; authors</span></div>
+                <div class="metric"><strong>Members</strong><span>People &amp; profiles</span></div>
+                <div class="metric"><strong>Loans</strong><span>Out &amp; returning</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container intro-strip" aria-label="Librium at a glance">
+    <div class="intro-item"><strong>Know your collection</strong><span>Keep books, copies, authors, and shelf locations connected.</span></div>
+    <div class="intro-item"><strong>Keep borrowing simple</strong><span>Follow loans, returns, and reservations from one place.</span></div>
+    <div class="intro-item"><strong>Care for your community</strong><span>Manage member records, payments, and library updates.</span></div>
+</section>
+{% endblock %}

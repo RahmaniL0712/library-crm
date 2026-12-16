@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Manage locations — Librium{% endblock %}
+
+{% block extra_head %}
+<style>
+    .locations-page { padding: 54px 0 78px; }
+    .locations-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .locations-heading h1 { margin: 14px 0 10px; font-size: clamp(2.5rem, 5vw, 4.3rem); }
+    .locations-heading .lead { margin: 0; }
+    .locations-heading .button { flex-shrink: 0; }
+    .location-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 18px; }
+    .location-panel { min-width: 0; padding: 25px 27px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 250, 240, .76); }
+    .location-panel h2 { margin: 0 0 8px; font-size: 1.65rem; }
+    .panel-intro { margin: 0 0 18px; color: var(--muted); }
+    .location-create { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 12px; padding: 18px; border-radius: 14px; background: var(--paper); }
+    .location-list { display: grid; gap: 10px; margin-top: 16px; }
+    .location-entry { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+    .location-edit { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 10px; }
+    .location-form p { margin: 0; }
+    .location-form label { display: block; margin-bottom: 5px; color: var(--muted); font-size: .82rem; font-weight: 700; }
+    .location-form input, .location-form select { width: 100%; min-height: 43px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+    .location-form input:focus, .location-form select:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
+    .location-form .errorlist { margin: 4px 0 0; padding-left: 18px; color: var(--wine); font-size: .82rem; }
+    .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .location-button { min-height: 43px; padding: 0 16px; border: 1px solid var(--wine); border-radius: 999px; background: var(--wine); color: var(--cream); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    .location-button:hover { background: #710718; }
+    .location-button-danger { border-color: var(--line); background: transparent; color: var(--wine); }
+    .location-button-danger:hover { background: rgba(145, 9, 30, .07); }
+    .location-message { margin-bottom: 12px; padding: 12px 16px; border-radius: 12px; background: #f5dfb9; color: var(--wine); }
+    .location-message p { margin: 0; }
+    .empty-state { padding: 18px; color: var(--muted); text-align: center; }
+    .empty-state p { margin: 0; }
+    .location-create > button, .location-edit > button, .location-entry > form:last-child { justify-self: start; }
+
+    @media (max-width: 1000px) {
+        .location-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 700px) {
+        .locations-page { padding: 38px 0 56px; }
+        .locations-heading { align-items: flex-start; flex-direction: column; }
+        .location-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="container locations-page">
+    <header class="locations-heading">
+        <div>
+            <span class="eyebrow">Catalog administration</span>
+            <h1>Manage locations</h1>
+            <p class="lead">Organize the library into areas, sections, and shelves.</p>
+        </div>
+        <a class="button button-secondary" href="{% url 'catalog_home' %}">Back to catalog</a>
+    </header>
+
+    {% for message in messages %}
+        <div class="location-message" role="status"><p>{{ message }}</p></div>
+    {% endfor %}
+
+    <div class="location-grid">
+    <section class="location-panel">
+        <h2>Areas</h2>
+        <p class="panel-intro">Create and manage the library’s main locations.</p>
+        <form class="location-form location-create" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_area">
+            <div>{{ area_form.as_p }}</div>
+            <button class="location-button" type="submit">Add area</button>
+        </form>
+        <div class="location-list">
+            {% for entry in area_entries %}
+                <div class="location-entry">
+                    <form class="location-form location-edit" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_area">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <div>{{ entry.form.as_p }}</div>
+                        <button class="location-button" type="submit">Save area</button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('Delete this area?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_area">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <button class="location-button location-button-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <div class="empty-state"><p>No areas yet. Add one above to get started.</p></div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="location-panel">
+        <h2>Sections</h2>
+        <p class="panel-intro">Place sections inside an area.</p>
+        <form class="location-form location-create" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_section">
+            <div>{{ section_form.as_p }}</div>
+            <button class="location-button" type="submit">Add section</button>
+        </form>
+        <div class="location-list">
+            {% for entry in section_entries %}
+                <div class="location-entry">
+                    <form class="location-form location-edit" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_section">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <div>{{ entry.form.as_p }}</div>
+                        <button class="location-button" type="submit">Save section</button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('Delete this section?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_section">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <button class="location-button location-button-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <div class="empty-state"><p>No sections yet.</p></div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="location-panel">
+        <h2>Shelves</h2>
+        <p class="panel-intro">Assign shelves to a section.</p>
+        <form class="location-form location-create" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_shelf">
+            <div>{{ shelf_form.as_p }}</div>
+            <button class="location-button" type="submit">Add shelf</button>
+        </form>
+        <div class="location-list">
+            {% for entry in shelf_entries %}
+                <div class="location-entry">
+                    <form class="location-form location-edit" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_shelf">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <div>{{ entry.form.as_p }}</div>
+                        <button class="location-button" type="submit">Save shelf</button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('Delete this shelf?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_shelf">
+                        <input type="hidden" name="location_id" value="{{ entry.location.pk }}">
+                        <button class="location-button location-button-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <div class="empty-state"><p>No shelves yet.</p></div>
+            {% endfor %}
+        </div>
+    </section>
+    </div>
+</section>
+{% endblock %}

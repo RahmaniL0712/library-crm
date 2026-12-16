@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}{% if section == 'loans' %}Loans{% elif section == 'fines' %}Fines & Payments{% else %}Profile{% endif %} — Librium{% endblock %}
+
+{% block extra_head %}
+<style>
+    .workspace { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 30px; padding: 46px 0 78px; }
+    .sidebar { align-self: start; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 250, 240, .76); }
+    .sidebar-label { margin: 0 0 12px; color: var(--muted); font-size: .73rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .sidebar-nav { display: grid; gap: 5px; }
+    .sidebar-nav a { padding: 11px 13px; border-radius: 11px; color: var(--muted); font-size: .92rem; font-weight: 650; text-decoration: none; }
+    .sidebar-nav a:hover, .sidebar-nav a[aria-current="page"] { background: #f5dfb9; color: var(--wine); }
+    .workspace-content { min-width: 0; }
+    .workspace-heading { margin: 0 0 25px; }
+    .workspace-heading h1 { margin: 13px 0 10px; font-size: clamp(2.4rem, 5vw, 4rem); }
+    .workspace-heading .lead { margin: 0; }
+    .panel { padding: 25px 27px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 250, 240, .76); }
+    .panel + .panel { margin-top: 18px; }
+    .panel h2 { margin: 0 0 8px; font-size: 1.55rem; }
+    .panel-intro { margin: 0 0 18px; color: var(--muted); }
+    .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 21px; }
+    .stat { min-width: 0; padding: 16px; border-radius: 14px; background: var(--paper); }
+    .stat strong { display: block; overflow-wrap: anywhere; color: var(--wine); font: 500 1.25rem Georgia, serif; }
+    .stat span { color: var(--muted); font-size: .78rem; }
+    .role-chip, .status-chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: #f5dfb9; color: var(--wine); font-size: .76rem; font-weight: 700; text-transform: capitalize; }
+    .role-chip { margin-top: 12px; }
+    .table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th, .data-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .data-table th { color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .04em; }
+    .data-table td { font-size: .9rem; }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .empty-state { padding: 22px 10px; color: var(--muted); text-align: center; }
+    .empty-state p { margin: 0; }
+
+    @media (max-width: 850px) {
+        .workspace { grid-template-columns: 1fr; gap: 20px; padding-top: 32px; }
+        .sidebar { padding: 13px; }
+        .sidebar-label { margin-left: 5px; }
+        .sidebar-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+        .workspace { width: min(100% - 32px, 1160px); padding-top: 24px; }
+        .sidebar-nav { grid-template-columns: 1fr 1fr; }
+        .sidebar-nav a { padding: 10px; font-size: .84rem; }
+        .panel { padding: 20px; }
+        .stat-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat { padding: 13px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container workspace">
+    <aside class="sidebar">
+        <p class="sidebar-label">Your library</p>
+        <nav class="sidebar-nav" aria-label="Profile navigation">
+            <a href="{% url 'crm_home' %}" {% if section == 'profile' %}aria-current="page"{% endif %}>Profile</a>
+            <a href="{% url 'crm_loans' %}" {% if section == 'loans' %}aria-current="page"{% endif %}>Loans</a>
+            <a href="{% url 'crm_fines' %}" {% if section == 'fines' %}aria-current="page"{% endif %}>Fines &amp; Payments</a>
+            <a href="{% url 'catalog_home' %}">Catalog</a>
+            {% if is_location_manager %}
+                <a href="{% url 'catalog_locations' %}">Locations</a>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <div class="workspace-content">
+        {% if section == 'profile' %}
+            <header class="workspace-heading">
+                <span class="eyebrow">Your profile</span>
+                <h1>Hello{% if user.first_name %}, {{ user.first_name }}{% endif %}.</h1>
+                <p class="lead">Your library account and activity, all in one place.</p>
+            </header>
+
+            <article class="panel">
+                <h2>Account at a glance</h2>
+                <p class="panel-intro">Signed in as <strong>{{ user.username }}</strong>{% if user.email %} · {{ user.email }}{% endif %}.</p>
+                <span class="role-chip">{{ user.role }}</span>
+                <div class="stat-row">
+                    <div class="stat"><strong>{{ active_loan_count }}</strong><span>Currently loaned</span></div>
+                    <div class="stat"><strong>{{ reservations|length }}</strong><span>Reserved books</span></div>
+                    <div class="stat"><strong>{{ pending_fine_total }}</strong><span>Fines due</span></div>
+                    <div class="stat"><strong>{{ pending_payment_total }}</strong><span>Payments pending</span></div>
+                </div>
+            </article>
+
+            <article class="panel">
+                <h2>Personal details</h2>
+                <div class="stat-row">
+                    <div class="stat"><strong>{{ user.first_name|default:"—" }}</strong><span>First name</span></div>
+                    <div class="stat"><strong>{{ user.last_name|default:"—" }}</strong><span>Last name</span></div>
+                    <div class="stat"><strong>{% if member %}{{ member.card_number }}{% else %}—{% endif %}</strong><span>Member card</span></div>
+                </div>
+            </article>
+
+            <article class="panel">
+                <h2>Reserved books</h2>
+                <p class="panel-intro">Your reservation requests and their current status.</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Book</th><th>Reserved on</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for reservation in reservations %}
+                                <tr>
+                                    <td>{{ reservation.book.title }}</td>
+                                    <td>{{ reservation.reservation_date|date:"M j, Y" }}</td>
+                                    <td><span class="status-chip">Reserved</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td class="empty-state" colspan="3"><p>You don't have any reserved books.</p></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+        {% elif section == 'loans' %}
+            <header class="workspace-heading">
+                <span class="eyebrow">Your activity</span>
+                <h1>Loans</h1>
+                <p class="lead">A history of your current and past loans, including due and return dates.</p>
+            </header>
+            <article class="panel">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Book</th><th>Loaned</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for loan in loans %}
+                                <tr>
+                                    <td>{{ loan.book_copy.book.title }}</td>
+                                    <td>{{ loan.loan_date|date:"M j, Y" }}</td>
+                                    <td>{{ loan.due_date|date:"M j, Y" }}</td>
+                                    <td>{{ loan.return_date|date:"M j, Y"|default:"—" }}</td>
+                                    <td><span class="status-chip">{% if loan.return_date %}Returned{% else %}On loan{% endif %}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td class="empty-state" colspan="5"><p>Your loan history will appear here.</p></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+        {% else %}
+            <header class="workspace-heading">
+                <span class="eyebrow">Your account</span>
+                <h1>Fines &amp; Payments</h1>
+                <p class="lead">Review outstanding balances and your recorded payments.</p>
+            </header>
+            <article class="panel">
+                <h2>Fines</h2>
+                <p class="panel-intro">Fines recorded on your library account.</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for fine in fines %}
+                                <tr><td>{{ fine.created_at|date:"M j, Y" }}</td><td>{{ fine.amount }}</td><td><span class="status-chip">{{ fine.get_status_display }}</span></td></tr>
+                            {% empty %}
+                                <tr><td class="empty-state" colspan="3"><p>You don't have any fines.</p></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+            <article class="panel">
+                <h2>Payments</h2>
+                <p class="panel-intro">Payments due and payments already made.</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Payment</th><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for payment in payments %}
+                                <tr>
+                                    <td>{{ payment.payment_id }}</td>
+                                    <td>{{ payment.payment_date|date:"M j, Y" }}</td>
+                                    <td>{{ payment.get_payment_type_display }}</td>
+                                    <td>{{ payment.amount }}</td>
+                                    <td><span class="status-chip">{{ payment.get_status_display }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td class="empty-state" colspan="5"><p>You don't have any payments.</p></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
