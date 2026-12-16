@@ -18,6 +18,121 @@
     .catalog-heading h2 { margin: 0; font-size: 1.8rem; }
     .book-count { color: var(--muted); font-size: .9rem; }
 
+    .catalog-controls {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) auto auto;
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 24px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(255, 250, 240, .76);
+    }
+    .catalog-control { display: grid; gap: 5px; }
+    .catalog-control label { color: var(--muted); font-size: .78rem; font-weight: 700; }
+    .catalog-control select {
+        width: 100%;
+        min-height: 42px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--paper);
+        color: var(--ink);
+        font: inherit;
+        font-size: .86rem;
+    }
+    .filter-trigger {
+        display: flex;
+        width: 100%;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--paper);
+        color: var(--ink);
+        font: inherit;
+        font-size: .86rem;
+        text-align: left;
+        cursor: pointer;
+    }
+    .filter-trigger:hover { border-color: var(--ochre); }
+    .filter-selection-summary { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+    .catalog-dialog {
+        width: min(520px, calc(100% - 32px));
+        max-height: min(80vh, 680px);
+        padding: 0;
+        border: 1px solid var(--ochre);
+        border-radius: 18px;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 24px 70px rgba(53, 23, 26, .24);
+    }
+    .catalog-dialog::backdrop { background: rgba(53, 23, 26, .55); }
+    .catalog-dialog-content { display: grid; gap: 16px; padding: 24px; }
+    .catalog-dialog-header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+    .catalog-dialog h3 { margin: 0; font-size: 1.6rem; }
+    .catalog-dialog-description { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+    .catalog-dialog-close {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+    }
+    .catalog-dialog-close:hover { background: rgba(145, 9, 30, .08); color: var(--wine); }
+    .catalog-dialog-close svg { width: 18px; height: 18px; }
+    .catalog-dialog-search { display: grid; gap: 5px; }
+    .catalog-dialog-search label { color: var(--muted); font-size: .78rem; font-weight: 700; }
+    .catalog-dialog-search input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+    }
+    .filter-option-list {
+        display: grid;
+        max-height: min(38vh, 320px);
+        gap: 2px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(253, 241, 214, .55);
+    }
+    .filter-option {
+        display: flex;
+        min-height: 40px;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 9px;
+        border-radius: 7px;
+        color: var(--ink);
+        font-size: .9rem;
+        cursor: pointer;
+    }
+    .filter-option[hidden] { display: none; }
+    .filter-option:hover { background: rgba(195, 158, 92, .16); }
+    .filter-option input { width: 17px; height: 17px; margin: 0; accent-color: var(--wine); }
+    .filter-options-empty { margin: 0; padding: 14px; color: var(--muted); text-align: center; }
+    .filter-options-empty[hidden] { display: none; }
+    .catalog-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .catalog-dialog-actions .button { min-height: 42px; padding: 0 18px; font-size: .88rem; }
+    .catalog-controls .button { min-height: 42px; padding: 0 16px; font-size: .86rem; }
+    .catalog-reset { color: var(--wine); font-size: .86rem; font-weight: 700; text-align: center; }
+
     .book-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding-bottom: 82px; }
     .book-card {
         display: flex;
@@ -52,12 +167,15 @@
 
     @media (max-width: 820px) {
         .book-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .catalog-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     @media (max-width: 640px) {
         .catalog-hero { padding-top: 45px; }
         .book-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .book-details { padding: 11px; }
+        .catalog-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+        .catalog-dialog-content { padding: 20px; }
     }
 
     @media (max-width: 360px) {
@@ -78,6 +196,115 @@
         <h2>Catalog</h2>
         <span class="book-count">{{ books|length }} title{{ books|length|pluralize }}</span>
     </div>
+    <form class="catalog-controls" method="get" action="{% url 'catalog_home' %}">
+        <div class="catalog-control">
+            <label for="filter-author">Author</label>
+            <button class="filter-trigger" id="filter-author" type="button" data-dialog-open="author-dialog" aria-haspopup="dialog" aria-controls="author-dialog">
+                <span>Choose authors</span>
+                <span class="filter-selection-summary" data-selection-summary="author">{% if selected_authors %}{{ selected_authors|length }} selected{% else %}All authors{% endif %}</span>
+            </button>
+            <dialog class="catalog-dialog" id="author-dialog" aria-labelledby="author-dialog-title">
+                <div class="catalog-dialog-content">
+                    <div class="catalog-dialog-header">
+                        <div>
+                            <h3 id="author-dialog-title">Filter by author</h3>
+                            <p class="catalog-dialog-description">Choose one or more authors.</p>
+                        </div>
+                        <button class="catalog-dialog-close" type="button" data-dialog-close aria-label="Close author filter">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="catalog-dialog-search">
+                        <label for="author-search">Search authors</label>
+                        <input id="author-search" type="search" data-filter-search placeholder="Type an author name">
+                    </div>
+                    <div class="filter-option-list" role="group" aria-labelledby="author-dialog-title">
+                    {% for author in authors %}
+                        <label class="filter-option" data-filter-item>
+                            <input type="checkbox" name="author" value="{{ author.pk }}" {% if author.pk|stringformat:"s" in selected_authors %}checked{% endif %}>
+                            <span>{{ author.first_name }} {{ author.last_name }}</span>
+                        </label>
+                    {% empty %}
+                        <p class="filter-options-empty">No authors are in the catalog yet.</p>
+                    {% endfor %}
+                        <p class="filter-options-empty" data-filter-empty hidden>No matching authors found.</p>
+                    </div>
+                    <div class="catalog-dialog-actions">
+                        <button class="button button-secondary" type="button" data-dialog-close>Done</button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+        <div class="catalog-control">
+            <label for="filter-availability">Availability</label>
+            <select id="filter-availability" name="availability">
+                <option value="">Any availability</option>
+                <option value="available" {% if selected_availability == "available" %}selected{% endif %}>Available</option>
+                <option value="unavailable" {% if selected_availability == "unavailable" %}selected{% endif %}>Unavailable</option>
+            </select>
+        </div>
+        <div class="catalog-control">
+            <label for="filter-genre">Genre</label>
+            <button class="filter-trigger" id="filter-genre" type="button" data-dialog-open="genre-dialog" aria-haspopup="dialog" aria-controls="genre-dialog">
+                <span>Choose genres</span>
+                <span class="filter-selection-summary" data-selection-summary="genre">{% if selected_genres %}{{ selected_genres|length }} selected{% else %}All genres{% endif %}</span>
+            </button>
+            <dialog class="catalog-dialog" id="genre-dialog" aria-labelledby="genre-dialog-title">
+                <div class="catalog-dialog-content">
+                    <div class="catalog-dialog-header">
+                        <div>
+                            <h3 id="genre-dialog-title">Filter by genre</h3>
+                            <p class="catalog-dialog-description">Choose one or more genres.</p>
+                        </div>
+                        <button class="catalog-dialog-close" type="button" data-dialog-close aria-label="Close genre filter">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="catalog-dialog-search">
+                        <label for="genre-search">Search genres</label>
+                        <input id="genre-search" type="search" data-filter-search placeholder="Type a genre">
+                    </div>
+                    <div class="filter-option-list" role="group" aria-labelledby="genre-dialog-title">
+                    {% for value, label in genres %}
+                        <label class="filter-option" data-filter-item>
+                            <input type="checkbox" name="genre" value="{{ value }}" {% if value in selected_genres %}checked{% endif %}>
+                            <span>{{ label }}</span>
+                        </label>
+                    {% endfor %}
+                        <p class="filter-options-empty" data-filter-empty hidden>No matching genres found.</p>
+                    </div>
+                    <div class="catalog-dialog-actions">
+                        <button class="button button-secondary" type="button" data-dialog-close>Done</button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+        <div class="catalog-control">
+            <label for="filter-year">Publishing year</label>
+            <select id="filter-year" name="year">
+                <option value="">All years</option>
+                {% for year in years %}
+                    <option value="{{ year|date:'Y' }}" {% if selected_year == year|date:'Y' %}selected{% endif %}>{{ year|date:"Y" }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="catalog-control">
+            <label for="sort-books">Sort by</label>
+            <select id="sort-books" name="sort">
+                <option value="title" {% if selected_sort == "title" %}selected{% endif %}>Title</option>
+                <option value="author" {% if selected_sort == "author" %}selected{% endif %}>Author</option>
+                <option value="availability" {% if selected_sort == "availability" %}selected{% endif %}>Availability</option>
+                <option value="genre" {% if selected_sort == "genre" %}selected{% endif %}>Genre</option>
+                <option value="year" {% if selected_sort == "year" %}selected{% endif %}>Publishing year</option>
+            </select>
+        </div>
+        <button class="button" type="submit">Apply</button>
+        <a class="catalog-reset" href="{% url 'catalog_home' %}">Clear</a>
+    </form>
     {% for message in messages %}
         <p class="catalog-message" role="status">{{ message }}</p>
     {% endfor %}
@@ -129,4 +356,65 @@
         {% endfor %}
     </div>
 </section>
+<script>
+    document.querySelectorAll('[data-dialog-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const dialog = document.getElementById(button.dataset.dialogOpen);
+            dialog.showModal();
+            const search = dialog.querySelector('[data-filter-search]');
+            search.value = '';
+            dialog.querySelectorAll('[data-filter-item]').forEach((item) => {
+                item.hidden = false;
+            });
+            dialog.querySelector('[data-filter-empty]').hidden = true;
+            search.focus();
+        });
+    });
+
+    document.querySelectorAll('[data-dialog-close]').forEach((button) => {
+        button.addEventListener('click', () => button.closest('dialog').close());
+    });
+
+    document.querySelectorAll('[data-filter-search]').forEach((search) => {
+        search.addEventListener('input', () => {
+            const query = search.value.trim().toLocaleLowerCase();
+            const dialog = search.closest('dialog');
+            const items = dialog.querySelectorAll('[data-filter-item]');
+            let visibleCount = 0;
+            items.forEach((item) => {
+                item.hidden = !item.textContent.trim().toLocaleLowerCase().includes(query);
+                if (!item.hidden) {
+                    visibleCount += 1;
+                }
+            });
+            dialog.querySelector('[data-filter-empty]').hidden = !query || visibleCount > 0;
+        });
+        search.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+            }
+        });
+    });
+
+    document.querySelectorAll('.catalog-dialog').forEach((dialog) => {
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+
+        dialog.addEventListener('change', (event) => {
+            if (event.target.type !== 'checkbox') {
+                return;
+            }
+            const filterName = event.target.name;
+            const selectedCount = dialog.querySelectorAll(
+                `input[name="${filterName}"]:checked`
+            ).length;
+            document.querySelector(`[data-selection-summary="${filterName}"]`).textContent =
+                selectedCount ? `${selectedCount} selected` :
+                    `All ${filterName === 'author' ? 'authors' : 'genres'}`;
+        });
+    });
+</script>
 {% endblock %}

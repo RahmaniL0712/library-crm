@@ -86,6 +86,136 @@ class CatalogPageTests(TestCase):
         self.assertContains(response, 'Currently unavailable')
         self.assertContains(response, 'Reserve')
 
+    def test_catalog_filters_by_multiple_authors_and_genres(self):
+        first_author = Author.objects.create(first_name='Ursula', last_name='Le Guin')
+        second_author = Author.objects.create(first_name='Octavia', last_name='Butler')
+        matching_book = Book.objects.create(
+            title='A Wizard of Earthsea',
+            publication_date='1968-11-01',
+            isbn='9780547773742',
+            genre=Genre.FICTION,
+        )
+        matching_book.authors.add(first_author, second_author)
+        other_author_book = Book.objects.create(
+            title='Kindred',
+            publication_date='1968-06-01',
+            isbn='9780807083697',
+            genre=Genre.FICTION,
+        )
+        other_author_book.authors.add(second_author)
+        other_genre_book = Book.objects.create(
+            title='A Poetry Collection',
+            publication_date='1968-01-01',
+            isbn='9780000000003',
+            genre=Genre.POETRY,
+        )
+        other_genre_book.authors.add(first_author)
+        wrong_genre_book = Book.objects.create(
+            title='A History Book',
+            publication_date='1968-02-01',
+            isbn='9780000000006',
+            genre=Genre.HISTORY,
+        )
+        wrong_genre_book.authors.add(first_author)
+        wrong_year_book = Book.objects.create(
+            title='A Newer Book',
+            publication_date='1969-01-01',
+            isbn='9780000000007',
+            genre=Genre.FICTION,
+        )
+        wrong_year_book.authors.add(first_author)
+
+        area = Area.objects.create(name='Main floor')
+        section = Section.objects.create(name='Fiction', area=area)
+        shelf = Shelf.objects.create(name='A1', section=section)
+        for book in (
+            matching_book,
+            other_author_book,
+            other_genre_book,
+            wrong_genre_book,
+            wrong_year_book,
+        ):
+            BookCopy.objects.create(
+                book=book,
+                copy_serial_number=f'COPY-{book.pk}',
+                status=BookCopyStatus.AVAILABLE,
+                shelf=shelf,
+            )
+
+        response = self.client.get(reverse('catalog_home'), {
+            'author': [first_author.pk, second_author.pk],
+            'availability': 'available',
+            'genre': [Genre.FICTION, Genre.POETRY],
+            'year': '1968',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<dialog class="catalog-dialog" id="author-dialog"', html=False)
+        self.assertContains(response, '<dialog class="catalog-dialog" id="genre-dialog"', html=False)
+        self.assertContains(response, 'aria-label="Close author filter"', html=False)
+        self.assertContains(response, 'aria-label="Close genre filter"', html=False)
+        self.assertContains(response, 'id="author-search" type="search"', html=False)
+        self.assertContains(response, 'id="genre-search" type="search"', html=False)
+        self.assertContains(response, 'No matching authors found.')
+        self.assertContains(response, 'No matching genres found.')
+        self.assertContains(
+            response,
+            f'name="author" value="{first_author.pk}" checked',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            f'name="genre" value="{Genre.FICTION}" checked',
+            html=False,
+        )
+        self.assertCountEqual(
+            [book.pk for book in response.context['books']],
+            [matching_book.pk, other_author_book.pk, other_genre_book.pk],
+        )
+
+    def test_catalog_can_sort_by_author_availability_genre_and_year(self):
+        later_author = Author.objects.create(first_name='Zora', last_name='Neale Hurston')
+        earlier_author = Author.objects.create(first_name='Alice', last_name='Walker')
+        available_book = Book.objects.create(
+            title='Available book',
+            publication_date='1990-01-01',
+            isbn='9780000000004',
+            genre=Genre.POETRY,
+        )
+        available_book.authors.add(later_author)
+        available_book.authors.add(earlier_author)
+        unavailable_book = Book.objects.create(
+            title='Unavailable book',
+            publication_date='1980-01-01',
+            isbn='9780000000005',
+            genre=Genre.FICTION,
+        )
+        unavailable_book.authors.add(earlier_author)
+        area = Area.objects.create(name='Main floor')
+        section = Section.objects.create(name='Fiction', area=area)
+        shelf = Shelf.objects.create(name='A1', section=section)
+        BookCopy.objects.create(
+            book=available_book,
+            copy_serial_number='COPY-AVAILABLE',
+            status=BookCopyStatus.AVAILABLE,
+            shelf=shelf,
+        )
+
+        for sort, expected_order in (
+            ('author', [available_book.pk, unavailable_book.pk]),
+            ('availability', [available_book.pk, unavailable_book.pk]),
+            ('genre', [unavailable_book.pk, available_book.pk]),
+            ('year', [unavailable_book.pk, available_book.pk]),
+        ):
+            with self.subTest(sort=sort):
+                response = self.client.get(reverse('catalog_home'), {'sort': sort})
+                self.assertEqual(
+                    [book.pk for book in response.context['books']],
+                    expected_order,
+                )
+                if sort == 'author':
+                    self.assertContains(response, 'Available (1 copy)')
+
 
 class CatalogCirculationTests(TestCase):
     def setUp(self):

@@ -4,7 +4,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import CharField, Count, Exists, Min, OuterRef, Q, Value
+from django.db.models.functions import Concat
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,7 +15,7 @@ from circulation.models import Loan, Reservation
 from crm.models import Member
 
 from .forms import AreaForm, SectionForm, ShelfForm
-from .models import Area, Book, BookCopy, BookCopyStatus, Section, Shelf
+from .models import Area, Author, Book, BookCopy, BookCopyStatus, Genre, Section, Shelf
 
 LOCATION_MANAGER_ROLES = (Role.ADMIN, Role.LIBRARIAN, Role.STAFF)
 LOAN_PERIOD_DAYS = 14
@@ -25,8 +26,64 @@ def home(request):
         available_copy_count=Count(
             'bookcopy',
             filter=Q(bookcopy__status=BookCopyStatus.AVAILABLE),
+            distinct=True,
         )
-    ).order_by('title')
+    )
+
+    authors = Author.objects.order_by('last_name', 'first_name')
+    genres = Genre.choices
+    years = list(
+        Book.objects.dates('publication_date', 'year', order='DESC')
+    )
+    selected_authors = request.GET.getlist('author')
+    selected_availability = request.GET.get('availability', '')
+    selected_genres = request.GET.getlist('genre')
+    selected_year = request.GET.get('year', '')
+    selected_sort = request.GET.get('sort', 'title')
+
+    author_ids = {str(author.pk) for author in authors}
+    genre_values = {value for value, _ in genres}
+    year_values = {str(year.year) for year in years}
+
+    selected_authors = [
+        author_id for author_id in selected_authors if author_id in author_ids
+    ]
+    if selected_authors:
+        books = books.filter(authors__pk__in=selected_authors).distinct()
+    if selected_availability == 'available':
+        books = books.filter(available_copy_count__gt=0)
+    elif selected_availability == 'unavailable':
+        books = books.filter(available_copy_count=0)
+    else:
+        selected_availability = ''
+    selected_genres = [
+        genre for genre in selected_genres if genre in genre_values
+    ]
+    if selected_genres:
+        books = books.filter(genre__in=selected_genres)
+    if selected_year in year_values:
+        books = books.filter(publication_date__year=selected_year)
+    else:
+        selected_year = ''
+
+    sort_options = {
+        'title': ('title',),
+        'author': ('author_sort', 'title'),
+        'availability': ('-available_copy_count', 'title'),
+        'genre': ('genre', 'title'),
+        'year': ('publication_date', 'title'),
+    }
+    if selected_sort not in sort_options:
+        selected_sort = 'title'
+    books = books.annotate(
+        author_sort=Min(Concat(
+            'authors__last_name',
+            Value(', '),
+            'authors__first_name',
+            output_field=CharField(),
+        ))
+    ).order_by(*sort_options[selected_sort])
+
     member = None
     if request.user.is_authenticated:
         member = Member.objects.filter(library_user=request.user).first()
@@ -41,6 +98,14 @@ def home(request):
     return render(request, 'catalog/home.html', {
         'books': books,
         'can_circulate': bool(member and request.user.role == Role.MEMBER),
+        'authors': authors,
+        'genres': genres,
+        'years': years,
+        'selected_authors': selected_authors,
+        'selected_availability': selected_availability,
+        'selected_genres': selected_genres,
+        'selected_year': selected_year,
+        'selected_sort': selected_sort,
     })
 
 
